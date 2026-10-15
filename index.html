@@ -88,6 +88,8 @@ tr.cf{font-weight:700}
 .go.g{background:var(--bg);color:var(--ink);border:2px solid var(--line);box-shadow:none}
 .dg{display:flex;justify-content:space-between;margin-top:14px;font-weight:700}
 .tw td[onclick]{cursor:pointer}
+.pb{height:10px;border-radius:99px;background:var(--line);margin:8px 0;overflow:hidden}
+.pb i{display:block;height:100%;border-radius:99px;background:var(--ac)}
 </style>
 </head>
 <body>
@@ -118,8 +120,9 @@ const K={income:['🌸','รายรับ','--mint'],auto:['✂️','ราย
 const T={...K,day:['📒','รายวัน','--pink'],table:['📊','ดูตารางทั้งหมด','--pink'],sum:['📈','สรุปบัญชี','--pink']};
 let sid=0;const q=x=>Array(6).fill(x),six=(n,t,a,o)=>({id:++sid,t,n,v:[0,0,0,0,0,...a,0],...o});
 const SEED=[];
-let S={year:2569,tab:'income',shown:[5,6,7,8,9,10,11],data:{2569:SEED},days:[],dm:td().slice(0,7)};
+let S={year:2569,tab:'income',shown:[5,6,7,8,9,10,11],data:{2569:SEED},st:{2569:5},days:[],dm:td().slice(0,7)};
 try{const r=JSON.parse(localStorage.getItem('fp2'));if(r&&r.data)S={...S,...r}}catch(e){}
+const ST=()=>(S.st||{})[S.year]||0;
 const L=()=>S.data[S.year]||(S.data[S.year]=[]);
 const rd=n=>Math.round(n*100)/100+0;
 const am=(i,m)=>i.x?0:i.v[m]||0;
@@ -137,7 +140,7 @@ function cat(t){
  return `<div class="card"><h2>${e} เพิ่ม${n}</h2>
  ${t==='income'?'<label class="pas"><input type="checkbox" id="ps"><span>🏠 รายรับจากทรัพย์สิน (Passive ไม่ต้องทำงาน เช่น ค่าเช่า, ปันผล)</span></label>':''}
  <div class="frm"><input id="nm" placeholder="ชื่อรายการ" maxlength="40"><input id="am" type="number" inputmode="decimal" min="0" placeholder="จำนวน (บาท)">
- <select id="mo"><option value="-1">ทุกเดือน</option>${MN.map((m,i)=>`<option value="${i}">${m}</option>`).join('')}</select>
+ <select id="mo"><option value="-1">ทุกเดือน</option>${MN.map((m,i)=>i<ST()?'':`<option value="${i}">${m}</option>`).join('')}</select>
  <button class="go" onclick="add()">เพิ่ม${n}</button></div></div>
  <div class="card"><h2>รายการ${n} ของปี ${S.year}</h2>
  ${xs.length?xs.map(i=>`<div class="it"><span>${e}</span><b>${E(i.n)}${i.p?' 🏠':''}</b>${i.x?'<span class="tag">ไม่รวมยอด</span>':''}<span>${nf(Y(m=>i.v[m]||0))}</span><button class="x" onclick="ed(${i.id})" aria-label="แก้ไข ${E(i.n)}">✏️</button></div>`).join(''):'<div class="empty">🐣 ยังไม่มีรายการ<br>กรอกฟอร์มด้านบนเพื่อเพิ่มรายการแรก</div>'}
@@ -145,7 +148,7 @@ function cat(t){
 }
 
 function tbl(){
- const ms=S.shown.slice().sort((a,b)=>a-b),w=ms.length+1;
+ const ms=S.shown.filter(m=>m>=ST()).sort((a,b)=>a-b),w=ms.length+1;
  const head=`<thead><tr><th>รายการ</th>${ms.map(m=>`<th>${MN[m]}</th>`).join('')}<th>รวมทั้งปี</th></tr></thead>`;
  const sec=t=>{
   const [e,n,c]=K[t],xs=L().filter(i=>i.t===t),sty=`style="--ac:var(${c})"`,cl=t==='income'?'p':'n';
@@ -154,7 +157,7 @@ function tbl(){
    +`<tr class="t" ${sty}><td>รวม${n}</td>${ms.map(m=>cell(tt(t,m),cl)).join('')}${cell(yr(t),cl)}</tr>`
    +(t==='auto'?`<tr class="t" style="--ac:var(--mint)"><td>💰 ยอดคงเหลือเข้าบัญชี</td>${ms.map(m=>cell(nt(m),'p')).join('')}${cell(Y(nt),'p')}</tr>`:'');
  };
- const chips=MS.map((m,i)=>`<button class="chip${S.shown.includes(i)?' on':''}" onclick="tg(${i})">${m}</button>`).join('')+'<button class="chip" onclick="allm()">ทุกเดือน</button>';
+ const chips=MS.map((m,i)=>i<ST()?'':`<button class="chip${S.shown.includes(i)?' on':''}" onclick="tg(${i})">${m}</button>`).join('')+'<button class="chip" onclick="allm()">ทุกเดือน</button>';
  return `<div class="card"><h2>ตารางวางแผนปี ${S.year}</h2><div class="mut" style="margin-top:6px">👀 เลือกเดือนที่แสดง</div><div class="chips">${chips}</div>
  <div class="tw"><table>${head}<tbody>${['income','auto','fixed','var','save'].map(sec).join('')}
  <tr class="y"><td>💸 รวมรายจ่ายทั้งหมด</td>${ms.map(m=>cell(ex(m),'n')).join('')}${cell(Y(ex),'n')}</tr>
@@ -167,7 +170,7 @@ function smm(){
  const P=L().filter(i=>i.t==='income'&&i.p&&!i.x).reduce((s,i)=>s+Y(m=>i.v[m]||0),0);
  const pc=(a,b)=>b>0?Math.round(a/b*100):0;
  const st=(e,l,v,c)=>`<div class="st" style="--ac:var(${c})"><small>${e} ${l}</small><b>${nf(v)} ฿</b></div>`;
- const cfs=R.map(cf),mx=Math.max(1,...cfs.map(Math.abs));
+ const cfs=R.filter(m=>m>=ST()).map(cf),mx=Math.max(1,...cfs.map(Math.abs));
  const msg=!I?'เพิ่มรายรับก่อน แล้วสรุปจะแสดงให้เห็นทันที':C<0?'รายจ่ายมากกว่าเงินเข้าบัญชี ลองลดค่าใช้จ่ายไม่คงที่ดูนะ':'เงินเหลือใช้ในปีนี้ เก่งมาก 🎉';
  return `<div class="card"><h2>สรุปบัญชีปี ${S.year}</h2><div class="cards">
  ${st('🌸','รายรับทั้งปี',I,'--mint')}${st('✂️','รายจ่ายอัตโนมัติ',U,'--pink')}${st('💰','ยอดเข้าบัญชี',N,'--mint')}${st('💚','ค่าใช้จ่ายคงที่',F,'--lav')}${st('🧡','ค่าใช้จ่ายไม่คงที่',V,'--peach')}${st('🏦','การออม/ลงทุน',A,'--sky')}${st('💸','รวมรายจ่าย',X,'--pink')}${st('🌈','คงเหลือ',C,C<0?'--pink':'--mint')}</div></div>
@@ -176,22 +179,37 @@ function smm(){
  <p class="mut" style="margin:8px 0 0">${msg}</p></div>
  <div class="card"><h2>เงินคงเหลือรายเดือน</h2>
  <div class="bars" role="img" aria-label="กราฟเงินคงเหลือรายเดือน">${cfs.map(v=>`<div class="bc"><div class="bh u">${v>0?`<div class="bar" style="height:${v/mx*100}%;background:var(--mint)" title="${nf(v)}"></div>`:''}</div><div class="bh">${v<0?`<div class="bar" style="height:${-v/mx*100}%;background:var(--pink)" title="${nf(v)}"></div>`:''}</div></div>`).join('')}</div>
- <div class="lbs">${MS.map(m=>`<span>${m}</span>`).join('')}</div>
+ <div class="lbs">${MS.filter((m,i)=>i>=ST()).map(m=>`<span>${m}</span>`).join('')}</div>
  <p class="mut" style="font-size:13px;margin:8px 0 0">แท่งเขียวเหนือเส้นประ = เงินเหลือ · แท่งชมพูใต้เส้นประ = ติดลบ</p></div>`;
 }
 
+const itemOf=id=>{for(const y in S.data){const i=S.data[y].find(i=>i.id===id);if(i)return i}};
+const spent=(id,ym,skip)=>rd(S.days.filter(x=>x.c===id&&x.d.startsWith(ym)&&x.id!==skip).reduce((s,x)=>s+x.a,0));
+const bud=(id,ym)=>{const i=itemOf(id);return i?i.v[+ym.slice(5,7)-1]||0:0};
+const copts=(d,sel)=>'<option value="0">ไม่ระบุหมวด</option>'+(S.data[+d.slice(0,4)+543]||[]).filter(i=>i.t==='var').map(i=>`<option value="${i.id}"${i.id===sel?' selected':''}>${E(i.n)}</option>`).join('');
+const bar=(p,c)=>`<div class="pb" style="--ac:var(${c})"><i style="width:${p}%"></i></div>`;
+function info(c,d,a,skip){
+ const it=itemOf(c);if(!it)return '';
+ const ym=d.slice(0,7),b=bud(c,ym),s=spent(c,ym,skip),n=rd(s+a),l=rd(b-n),k=l<0?'--pink':'--mint';
+ return `<div class="st" style="--ac:var(${k});margin-top:12px"><small>🎯 ${E(it.n)} · ตั้งไว้เดือน${MN[+ym.slice(5,7)-1]}</small><b>${nf(b)} ฿</b>${bar(b?Math.min(100,n/b*100):(n?100:0),k)}<small>ใช้ไปแล้ว ${nf(s)} ฿${a>0?' + รายการนี้ '+nf(a)+' ฿':''}<br>${l<0?'เกินงบ':'เหลือ'} <b>${nf(Math.abs(l))} ฿</b></small></div>`;
+}
 function day(){
  const dm=S.dm,[y,mo]=dm.split('-'),ds=S.days.filter(x=>x.d.startsWith(dm)),sm=a=>rd(a.reduce((s,x)=>s+x.a,0));
  const g={};ds.forEach(x=>(g[x.d]=g[x.d]||[]).push(x));
  const ks=Object.keys(g).sort().reverse();
+ const rows=(S.data[+y+543]||[]).filter(i=>i.t==='var').map(i=>[i,i.v[+mo-1]||0,spent(i.id,dm)]).filter(r=>r[1]||r[2]);
+ const un=sm(ds.filter(x=>!itemOf(x.c)));
  return `<div class="card"><h2>📒 บันทึกค่าใช้จ่ายรายวัน</h2>
  <div class="cards"><div class="st"><small>☀️ วันนี้ใช้ไป</small><b>${nf(sm(S.days.filter(x=>x.d===td())))} ฿</b></div></div>
- <div class="frm"><input id="dd" type="date" value="${td()}"><input id="da" type="number" inputmode="decimal" min="0" placeholder="ใช้ไปเท่าไหร่ (บาท)">
- <input id="dn" list="dl" maxlength="40" placeholder="ซื้ออะไร (ไม่ใส่ก็ได้)"><button class="go" onclick="addD()">บันทึกรายจ่าย</button></div>
- <datalist id="dl">${L().filter(i=>i.t==='var').map(i=>`<option value="${E(i.n)}">`).join('')}</datalist></div>
+ <div class="frm"><input id="dd" type="date" value="${td()}" onchange="cp()"><input id="da" type="number" inputmode="decimal" min="0" placeholder="ใช้ไปเท่าไหร่ (บาท)" oninput="pv()">
+ <select id="dc" style="grid-column:1/-1" onchange="pv()">${copts(td(),0)}</select>
+ <input id="dn" maxlength="40" placeholder="ซื้ออะไร (ไม่ใส่ก็ได้)" style="grid-column:1/-1">
+ <button class="go" style="grid-column:1/-1" onclick="addD()">บันทึกรายจ่าย</button></div><div id="dp"></div></div>
  <div class="card"><div class="yr" style="margin:0"><button class="rb" onclick="dmv(-1)" aria-label="เดือนก่อน">‹</button><b style="flex:1;text-align:center">${MN[+mo-1]} ${+y+543}</b><button class="rb" onclick="dmv(1)" aria-label="เดือนถัดไป">›</button></div>
  <div class="sum"><span>รวมเดือนนี้</span><span>${nf(sm(ds))} ฿</span></div>
- ${ks.length?ks.map(d=>`<div class="dg"><span>${TH(d)}</span><span>${nf(sm(g[d]))} ฿</span></div>`+g[d].map(x=>`<div class="it"><b>${E(x.n||'ไม่ระบุ')}</b><span>${nf(x.a)}</span><button class="x" onclick="edD(${x.id})" aria-label="แก้ไข">✏️</button></div>`).join('')).join(''):'<div class="empty">🐣 เดือนนี้ยังไม่มีรายจ่าย<br>บันทึกรายการแรกได้ที่ฟอร์มด้านบน</div>'}</div>`;
+ ${rows.length||un?`<h2 style="margin-top:16px;font-size:16px">ใช้ไปเทียบงบแต่ละหมวด</h2>`+rows.map(([i,b,s])=>`<div class="it" style="display:block"><div style="display:flex;justify-content:space-between;gap:8px"><b>${E(i.n)}</b><span>${nf(s)} / ${nf(b)} ฿</span></div>${bar(b?Math.min(100,s/b*100):100,s>b?'--pink':'--mint')}</div>`).join('')+(un?`<div class="it"><b>ไม่ระบุหมวด</b><span>${nf(un)} ฿</span></div>`:''):''}
+ <h2 style="margin-top:16px;font-size:16px">รายการแต่ละวัน</h2>
+ ${ks.length?ks.map(d=>`<div class="dg"><span>${TH(d)}</span><span>${nf(sm(g[d]))} ฿</span></div>`+g[d].map(x=>{const it=itemOf(x.c);return `<div class="it"><b>${E(x.n||(it?it.n:'ไม่ระบุ'))}</b>${x.n&&it?`<span class="tag">${E(it.n)}</span>`:''}<span>${nf(x.a)}</span><button class="x" onclick="edD(${x.id})" aria-label="แก้ไข">✏️</button></div>`}).join('')).join(''):'<div class="empty">🐣 เดือนนี้ยังไม่มีรายจ่าย<br>บันทึกรายการแรกได้ที่ฟอร์มด้านบน</div>'}</div>`;
 }
 
 function render(){
@@ -204,7 +222,7 @@ function render(){
 function add(){
  const n=$('#nm').value.trim(),a=parseFloat($('#am').value),m=+$('#mo').value;
  if(!n||!(a>0))return toast('กรอกชื่อและจำนวนเงินก่อนนะ 🥺');
- L().push({id:Date.now(),t:S.tab,n,v:R.map(k=>m<0||k===m?a:0),p:S.tab==='income'&&$('#ps').checked});
+ L().push({id:Date.now(),t:S.tab,n,v:R.map(k=>m<0&&k>=ST()||k===m?a:0),p:S.tab==='income'&&$('#ps').checked});
  sv();render();toast('เพิ่มแล้ว ✨');
 }
 function ed(id,m){
@@ -213,16 +231,16 @@ function ed(id,m){
  <div class="frm"><input id="qn" value="${E(i.n)}" maxlength="40" style="grid-column:1/-1"><select id="qt" style="grid-column:1/-1">${Object.keys(K).map(k=>`<option value="${k}"${k===i.t?' selected':''}>${K[k][0]} ${K[k][1]}</option>`).join('')}</select></div>
  <label class="pas"><input type="checkbox" id="qp"${i.p?' checked':''}><span>🏠 รายรับ Passive</span></label>
  <label class="pas"><input type="checkbox" id="qx"${i.x?' checked':''}><span>⚪ แสดงไว้เฉย ๆ ไม่รวมในยอดรวม</span></label>
- <div class="g3">${R.map(k=>`<div><label for="m${k}">${MN[k]}</label><input id="m${k}" type="number" inputmode="decimal" step="any" value="${i.v[k]||''}"></div>`).join('')}</div>
+ <div class="g3">${R.filter(k=>k>=ST()).map(k=>`<div><label for="m${k}">${MN[k]}</label><input id="m${k}" type="number" inputmode="decimal" step="any" value="${i.v[k]||''}"></div>`).join('')}</div>
  <div class="row2"><input id="qa" type="number" inputmode="decimal" step="any" placeholder="เท่ากันทุกเดือน"><button class="go g" onclick="fl()">เติมทุกเดือน</button></div>
  <div class="row2"><button class="go" onclick="svE(${id})">บันทึก</button><button class="go g" onclick="rm('p',${id},this)">ลบรายการ</button><button class="go g" onclick="cl()">ยกเลิก</button></div>`);
  if(m!=null)setTimeout(()=>$('#m'+m).focus(),60);
 }
-function fl(){const a=parseFloat($('#qa').value)||0;R.forEach(k=>$('#m'+k).value=a||'')}
+function fl(){const a=parseFloat($('#qa').value)||0;R.filter(k=>k>=ST()).forEach(k=>$('#m'+k).value=a||'')}
 function svE(id){
  const i=L().find(i=>i.id===id),n=$('#qn').value.trim();
  if(!n)return toast('ใส่ชื่อรายการก่อนนะ 🥺');
- Object.assign(i,{n,t:$('#qt').value,p:$('#qp').checked,x:$('#qx').checked,v:R.map(k=>parseFloat($('#m'+k).value)||0)});
+ Object.assign(i,{n,t:$('#qt').value,p:$('#qp').checked,x:$('#qx').checked,v:R.map(k=>k<ST()?0:parseFloat($('#m'+k).value)||0)});
  sv();cl();render();toast('บันทึกแล้ว ✨');
 }
 function rm(k,id,b){
@@ -230,25 +248,32 @@ function rm(k,id,b){
  if(k==='d')S.days=S.days.filter(x=>x.id!==id);else S.data[S.year]=L().filter(i=>i.id!==id);
  sv();cl();render();toast('ลบแล้ว');
 }
+function cp(){$('#dc').innerHTML=copts($('#dd').value||td(),0);pv()}
+function pv(){$('#dp').innerHTML=info(+$('#dc').value,$('#dd').value||td(),parseFloat($('#da').value)||0)}
+function zv(id){$('#zp').innerHTML=info(+$('#zc').value,$('#zd').value||td(),parseFloat($('#za').value)||0,id)}
 function addD(){
- const a=parseFloat($('#da').value),d=$('#dd').value;
+ const a=parseFloat($('#da').value),d=$('#dd').value,c=+$('#dc').value;
  if(!(a>0)||!d)return toast('ใส่วันที่และจำนวนเงินก่อนนะ 🥺');
- S.days.push({id:Date.now(),d,n:$('#dn').value.trim(),a});S.dm=d.slice(0,7);sv();render();toast('บันทึกแล้ว ✨');
+ S.days.push({id:Date.now(),d,c,n:$('#dn').value.trim(),a});S.dm=d.slice(0,7);sv();render();
+ $('#dd').value=d;cp();$('#dc').value=c;pv();toast('บันทึกแล้ว ✨');
 }
 function edD(id){
  const x=S.days.find(x=>x.id===id);
- op(`<h2>✏️ แก้ไขรายจ่ายรายวัน</h2><div class="frm"><input id="zd" type="date" value="${x.d}"><input id="za" type="number" inputmode="decimal" step="any" value="${x.a}"><input id="zn" value="${E(x.n)}" maxlength="40" placeholder="ซื้ออะไร" style="grid-column:1/-1"></div>
+ op(`<h2>✏️ แก้ไขรายจ่ายรายวัน</h2><div class="frm"><input id="zd" type="date" value="${x.d}" onchange="$('#zc').innerHTML=copts(this.value||td(),0);zv(${id})"><input id="za" type="number" inputmode="decimal" step="any" value="${x.a}" oninput="zv(${id})">
+ <select id="zc" style="grid-column:1/-1" onchange="zv(${id})">${copts(x.d,x.c)}</select>
+ <input id="zn" value="${E(x.n||'')}" maxlength="40" placeholder="ซื้ออะไร" style="grid-column:1/-1"></div><div id="zp"></div>
  <div class="row2"><button class="go" onclick="svD(${id})">บันทึก</button><button class="go g" onclick="rm('d',${id},this)">ลบ</button><button class="go g" onclick="cl()">ยกเลิก</button></div>`);
+ zv(id);
 }
 function svD(id){
  const x=S.days.find(x=>x.id===id),a=parseFloat($('#za').value),d=$('#zd').value;
  if(!(a>0)||!d)return toast('ใส่วันที่และจำนวนเงินก่อนนะ 🥺');
- Object.assign(x,{d,a,n:$('#zn').value.trim()});S.dm=d.slice(0,7);sv();cl();render();toast('บันทึกแล้ว ✨');
+ Object.assign(x,{d,a,c:+$('#zc').value,n:$('#zn').value.trim()});S.dm=d.slice(0,7);sv();cl();render();toast('บันทึกแล้ว ✨');
 }
 function dmv(k){let[y,m]=S.dm.split('-').map(Number);m+=k;if(m<1){m=12;y--}if(m>12){m=1;y++}S.dm=y+'-'+String(m).padStart(2,'0');sv();render()}
 function go(k){S.tab=k;sv();render()}
 function tg(i){const s=S.shown;if(s.includes(i)){if(s.length>1)S.shown=s.filter(x=>x!==i)}else s.push(i);sv();render()}
-function allm(){S.shown=R.slice();sv();render()}
+function allm(){S.shown=R.filter(m=>m>=ST());sv();render()}
 function yy(v){S.year=Math.min(2700,Math.max(2500,Math.round(+v)||S.year));sv();render()}
 async function bk(){
  const f=new File([JSON.stringify(S)],'finance-backup-'+td()+'.json',{type:'application/json'});
@@ -262,6 +287,12 @@ function rs(inp){
 }
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+const M1={"อาหาร": "10-14|180,10-12|140,10-11|20,10-11|14,10-09|10,10-09|153,10-08|19.6,10-08|40,10-08|107,10-08|50,10-05|40,10-05|35,10-04|60,10-04|60,10-03|308,10-01|62,10-01|16", "ใช้จ่ายลูก": "10-14|150,10-12|268,10-11|886,10-07|411.18,10-06|261,10-03|1280", "น้ำมัน": "10-13|1000,10-09|1000", "ค่าเบ็ดเตล็ด": "10-12|417,10-12|100,10-12|50,10-08|75,10-01|163"};
+if(!S.m1){const T={};for(const n in M1)M1[n].split(',').forEach(k=>T[k]=n);
+ const v=(S.data[2569]||[]).filter(i=>i.t==='var');
+ S.days.forEach(x=>{if(x.c||!x.d.startsWith('2026-10'))return;const n=T[x.d.slice(5)+'|'+x.a],it=n&&v.find(i=>i.n.startsWith(n));if(it)x.c=it.id});
+ S.m1=1;sv()}
+if(!S.m2){(S.data[2569]||[]).forEach(i=>{for(let k=0;k<5;k++)i.v[k]=0});S.m2=1;sv()}
 render();
 </script>
 </body>
